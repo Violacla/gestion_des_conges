@@ -54,8 +54,8 @@ h2{font-size:1.15rem;color:var(--titre,var(--profond))}
 #legende span{background:var(--c);color:var(--t);border-radius:20px;padding:4px 12px;font-size:.85rem}
 label{display:grid;gap:4px;font-size:.9rem;margin-bottom:10px}
 #champs{position:relative;display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end}
-#champs input{width:100%;min-width:0}
-#champs>button{margin-bottom:10px;font-size:1.2rem;padding:7px 10px}
+#champs input{width:100%;min-width:0;height:44px}
+#champs>button{margin-bottom:0;height:44px;width:48px;font-size:1.2rem;padding:0}
 #pop{position:absolute;top:100%;left:0;right:0;z-index:5;margin-top:6px;background:#fff;border:2px solid var(--profond);border-radius:14px;padding:12px;box-shadow:0 12px 30px rgba(20,20,40,.2)}
 .mini{gap:2px}
 .mini button{padding:8px 0;border-color:transparent;touch-action:none;user-select:none}
@@ -68,6 +68,16 @@ label{display:grid;gap:4px;font-size:.9rem;margin-bottom:10px}
 .etat.accepte{background:#c9f0dc}.etat.refuse{background:#f8d5da}
 .msg{min-height:1.2em;font-size:.9rem;color:#9b1c31}
 #notif{margin-bottom:16px}
+#aValider{flex:1}
+.nb{display:inline-block;min-width:26px;text-align:center;border-radius:20px;background:var(--profond);color:var(--surprofond,#fff);font-size:.9rem;padding:1px 8px}
+.carte{margin-top:12px;border-radius:14px;border:1px solid var(--glace);border-left:8px solid var(--c);background:var(--givre);padding:12px}
+.carte .ligne{margin:0;padding:0!important;border:0!important}
+.carte .ligne div{width:100%}
+.carte button{flex:1;font-weight:bold}
+.carte [data-etat="accepte"]{background:#1f8a4c;border-color:#1f8a4c;color:#fff}
+.carte [data-etat="refuse"]{background:#fff;border-color:#c62828;color:#c62828}
+.carte .etat{display:none}
+.vide{text-align:center;margin-top:60px;line-height:2}
 </style>
 </head>
 <body>
@@ -257,9 +267,11 @@ function etendre(d){
 
 function afficher(){
   const attente = tous().filter(c => c.etat === "attente");
-  const onglets = {accueil:"Accueil" + (chef() && attente.length ? ` (${attente.length})` : ""), encours:"Mes demandes", historique:"Historique"};
+  const onglets = chef()
+    ? {accueil:"Accueil" + (attente.length ? ` (${attente.length})` : ""), poser:"Poser un congé", historique:"Historique"}
+    : {accueil:"Accueil", encours:"Mes demandes", historique:"Historique"};
   $("onglets").innerHTML = Object.entries(onglets).map(([k,v]) => `<button data-onglet="${k}" class="${k===onglet?"actif":""}">${v}</button>`).join("");
-  const mes = tous().filter(c => c.op === moi), auj = iso(new Date()), accueil = onglet === "accueil";
+  const mes = tous().filter(c => c.op === moi), auj = iso(new Date()), accueil = onglet === "accueil" || onglet === "poser";
   $("accueil").hidden = !accueil;
   $("listes").hidden = accueil;
   $("pourQui").hidden = !chef();
@@ -269,8 +281,11 @@ function afficher(){
   const acceptes = mes.filter(c => c.etat === "accepte" && c.au >= auj);
   $("notif").hidden = !accueil || !acceptes.length;
   $("notif").innerHTML = "<h2>✅ Congé accepté</h2>" + acceptes.map(c => `<p>Du ${fr(c.du)} au ${fr(c.au)}</p>`).join("");
-  $("aValider").hidden = !chef();
-  $("aValider").innerHTML = "<h2>Demandes à valider</h2>" + (attente.map(c => ligne(c, bouton(c,"accepte","Accepter") + bouton(c,"refuse","Refuser"))).join("") || "<p>Aucune demande à valider.</p>");
+  $("demande").hidden = chef() && onglet !== "poser";
+  $("aValider").hidden = !(chef() && onglet === "accueil");
+  $("aValider").innerHTML = `<h2>Demandes à valider <span class="nb">${attente.length}</span></h2>` + (attente.map(c =>
+    `<div class="carte" style="${couleur(c.op)}">${ligne(c, bouton(c,"accepte","✓ Accepter") + bouton(c,"refuse","✕ Refuser"))}</div>`).join("")
+    || '<p class="vide">🌿<br>Aucune demande à valider.</p>');
 
   const liste = (titre, items) => `<div class="bloc"><h2>${titre}</h2>` +
     (items.map(c => ligne(c,
@@ -366,7 +381,7 @@ $("demande").onsubmit = async e => {
   e.preventDefault();
   const c = {id:"c"+Date.now()+Math.floor(Math.random()*1000), op: chef() ? +$("cible").value : moi,
     du:$("du").value, au:$("au").value, note:$("note").value.trim(), etat: chef() ? "accepte" : "attente"};
-  const dire = t => $("retour").textContent = t;
+  const dire = (t, ok) => { $("retour").style.color = ok ? "#1f6b3f" : ""; $("retour").textContent = t; };
   if(!c.du) return dire("Indiquez la date de début (jj/mm/aaaa).");
   if(!c.au && $("tau").value) return dire("Date de fin invalide (jj/mm/aaaa).");
   c.au = c.au || c.du;
@@ -376,7 +391,7 @@ $("demande").onsubmit = async e => {
     return dire("Un congé existe déjà sur ces dates.");
   if(await enregistrer(c)){
     $("note").value = ""; vider();
-    dire(chef() ? "Congé enregistré." : "Demande envoyée.");
+    dire(chef() ? "Congé enregistré." : "Demande envoyée.", true);
   }
 };
 </script>
