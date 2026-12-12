@@ -282,10 +282,17 @@ async function supprimer(id){
   }catch(e){ $("info").textContent = `Suppression impossible (erreur ${e.message}).`; }
 }
 
+// l'identifiant commence par l'heure de création (13 chiffres) : la date existe aussi pour les anciennes demandes
+function faiteLe(c){
+  const m = String(c.id).match(/^c(\d{13})/);
+  return m ? new Date(+m[1]).toLocaleDateString("fr-FR") : "";
+}
+
 function ligne(c, actions){
   const autres = chef() && c.etat === "attente"
     ? [...new Set(tous().filter(x => x.op !== c.op && x.etat === "accepte" && croise(x,c)).map(x => nomOp(x.op)))] : [];
   return `<div class="ligne" style="${couleur(c.op)};border-left:6px solid var(--c);padding-left:8px"><div><b>${nomOp(c.op)}</b><br>du ${fr(c.du)} au ${fr(c.au)}
+    ${faiteLe(c) ? "<br><small>Demande faite le "+faiteLe(c)+"</small>" : ""}
     ${c.note ? "<br><small>"+propre(c.note)+"</small>" : ""}
     ${autres.length ? "<br><small>⚠ Déjà en congé sur cette période : "+autres.join(", ")+"</small>" : ""}</div>
     <span class="etat ${propre(c.etat)}">${ETATS[c.etat]}</span>${actions||""}</div>`;
