@@ -105,13 +105,34 @@ label{display:grid;gap:4px;font-size:.9rem;margin-bottom:10px}
   #pop .mois{margin-bottom:4px}
   .mini button{padding:3px 0!important}
 }
+#login{max-width:540px;width:calc(100% - 24px);padding:40px 36px;gap:16px;font-size:1.15rem}
+#login .logo{width:160px}
+#login h1{font-size:2rem}
+#login input,#login .plein{width:100%;min-height:58px;font-size:1.2rem}
+#login label{font-size:1.1rem;margin:0}
+.choixEspace button{min-width:0;width:264px;font-size:1.2rem;padding:17px}
+@media(max-width:600px){
+  .choixEspace{margin-top:16px;gap:8px}
+  .choixEspace button{flex:1;width:auto}
+  #login{padding:28px 18px;margin:16px auto}
+  #login h1{font-size:1.7rem}
+  header{padding:10px}
+  #onglets{flex-wrap:wrap;justify-content:center;border-radius:20px}
+  #onglets button{padding:8px 12px;font-size:.95rem}
+  #quitter{justify-self:center}
+}
+#toast{position:fixed;left:50%;bottom:12vh;transform:translateX(-50%);z-index:20;background:var(--nuit);color:#fff;padding:14px 28px;border-radius:30px;font-weight:bold;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+#filtres{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
+#filtres label{margin:0}
+.icone{width:44px;height:44px;padding:0;font-size:1.2rem}
+.icone.croix{color:#c62828;border-color:#c62828}
 </style>
 </head>
 <body>
 
 <div id="accueilLogin">
 <nav class="choixEspace" aria-label="Choisir un espace">
-  <button type="button" disabled>Planning <small>bientôt</small></button>
+  <button type="button" id="planning">Planning</button>
   <button type="button" class="actif" aria-current="page">Congés</button>
 </nav>
 <form id="login">
@@ -124,6 +145,8 @@ label{display:grid;gap:4px;font-size:.9rem;margin-bottom:10px}
   <p class="msg" id="erreur" role="alert"></p>
 </form>
 </div>
+
+<p id="toast" role="status" hidden>Prochainement</p>
 
 <div id="app" hidden>
   <header><div class="marque"><img id="logoHaut" alt=""><b id="nom"></b></div><nav id="onglets"></nav><button id="quitter">Déconnexion</button></header>
@@ -156,10 +179,17 @@ label{display:grid;gap:4px;font-size:.9rem;margin-bottom:10px}
           <button type="button" id="effacer">Effacer les dates</button>
           <label>Commentaire (facultatif)<textarea id="note" rows="1" maxlength="200"></textarea></label>
           <p class="msg" id="retour" role="status"></p>
+          <button type="button" id="abandon" hidden>Abandonner la modification</button>
           <button class="plein">Valider</button>
         </form>
       </div>
     </section>
+    <div class="bloc" id="filtres" hidden>
+      <label>Opérateur<select id="fOp"><option value="">Tous</option></select></label>
+      <label>Du<input type="date" id="fDu"></label>
+      <label>Au<input type="date" id="fAu"></label>
+      <button type="button" id="fRaz">Réinitialiser</button>
+    </div>
     <section id="listes" hidden></section>
   </main>
 </div>
@@ -188,7 +218,7 @@ const couleur = n => COUL[n] ? `--c:${COUL[n][0]};--t:${COUL[n][1]}` : "";
 
 const $ = id => document.getElementById(id);
 const ETATS = {attente:"En attente", accepte:"Accepté", refuse:"Refusé", annule:"Annulé"};
-let moi = null, onglet = "accueil", conges = {}, mois = new Date(), minuterie;
+let moi = null, onglet = "accueil", conges = {}, mois = new Date(), minuterie, edition = null, minuterieToast;
 
 const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
 const fr = s => s.split("-").reverse().join("/");
@@ -295,14 +325,17 @@ function etendre(d){
 function afficher(){
   const attente = tous().filter(c => c.etat === "attente");
   const onglets = chef()
-    ? {accueil:"Accueil" + (attente.length ? ` (${attente.length})` : ""), poser:"Poser un congé", historique:"Historique"}
+    ? {accueil:"Accueil" + (attente.length ? ` (${attente.length})` : ""), poser:"Poser un congé", encours:"Mes demandes", historique:"Historique"}
     : {accueil:"Accueil", encours:"Mes demandes", historique:"Historique"};
   $("onglets").innerHTML = Object.entries(onglets).map(([k,v]) => `<button data-onglet="${k}" class="${k===onglet?"actif":""}">${v}</button>`).join("");
   const mes = tous().filter(c => c.op === moi), auj = iso(new Date()), accueil = onglet === "accueil" || onglet === "poser";
   $("accueil").hidden = !accueil;
   $("listes").hidden = accueil;
   $("pourQui").hidden = !chef();
-  $("titreForm").textContent = chef() ? "Poser un congé" : "Demande de congé";
+  $("titreForm").textContent = edition ? "Modifier le congé" : chef() ? "Poser un congé" : "Demande de congé";
+  $("abandon").hidden = !edition;
+  $("cible").disabled = !!edition;
+  $("filtres").hidden = !(chef() && onglet === "historique");
   calendrier();
 
   const acceptes = mes.filter(c => c.etat === "accepte" && c.au >= auj);
@@ -314,25 +347,56 @@ function afficher(){
     `<div class="carte" style="${couleur(c.op)}">${ligne(c, bouton(c,"accepte","✓ Accepter") + bouton(c,"refuse","✕ Refuser"))}</div>`).join("")
     || '<p class="vide">🌿<br>Aucune demande à valider.</p>');
 
-  const liste = (titre, items) => `<div class="bloc"><h2>${titre}</h2>` +
-    (items.map(c => ligne(c,
-      c.etat === "attente" && c.op === moi ? bouton(c,"supprime","Supprimer")
-      : chef() && c.etat === "accepte" && c.au >= auj ? bouton(c,"annule","Annuler le congé") : "")).join("")
-    || "<p>Rien à afficher pour le moment.</p>") + "</div>";
-  $("listes").innerHTML = onglet === "encours"
-    ? liste("Mes demandes en cours", mes.filter(c => c.etat === "attente"))
-    : liste("Historique", (chef() ? tous() : mes.filter(c => c.etat !== "attente")).reverse());
+  const crayonCroix = c => `<button class="icone" data-id="${propre(c.id)}" data-etat="modifier" aria-label="Modifier" title="Modifier">✏️</button><button class="icone croix" data-id="${propre(c.id)}" data-etat="supprime" aria-label="Supprimer" title="Supprimer">✕</button>`;
+  const liste = (titre, items, actions) => `<div class="bloc"><h2>${titre}</h2>` +
+    (items.map(c => ligne(c, actions(c))).join("") || "<p>Rien à afficher.</p>") + "</div>";
+  if(onglet === "encours")
+    $("listes").innerHTML = liste("Mes demandes",
+      mes.filter(c => c.etat === "attente" || (c.etat === "accepte" && c.au >= auj)), crayonCroix);
+  else{
+    let histo = chef() ? tous() : mes.filter(c => c.etat !== "attente");
+    if(chef()){
+      const op = +$("fOp").value, du = $("fDu").value, au = $("fAu").value;
+      histo = histo.filter(c => (!op || c.op === op) && (!du || c.au >= du) && (!au || c.du <= au));
+    }
+    $("listes").innerHTML = liste(`Historique (${histo.length})`, histo.reverse(),
+      c => chef() && c.etat === "accepte" && c.au >= auj ? bouton(c,"annule","Annuler le congé") : "");
+  }
+}
+
+function modifier(c){
+  vider();
+  edition = c.id; onglet = chef() ? "poser" : "accueil";
+  $("du").value = c.du; $("au").value = c.au; $("note").value = c.note || ""; $("cible").value = c.op;
+  moisMini = mois = new Date(c.du + "T00:00");
+  $("retour").textContent = "";
+  afficher();
+  $("demande").scrollIntoView({block:"nearest"});
+}
+function quitterEdition(){
+  if(!edition) return;
+  edition = null; $("note").value = ""; $("cible").value = moi; vider();
 }
 
 $("legende").innerHTML = Object.keys(MDP).map(n => `<span style="${couleur(n)}">${nomOp(n)}</span>`).join("");
 $("cible").innerHTML = Object.keys(MDP).map(n => `<option value="${n}">${nomOp(n)}</option>`).join("");
 $("logoHaut").src = $("logo").src;
+$("fOp").innerHTML += Object.keys(MDP).map(n => `<option value="${n}">${nomOp(n)}</option>`).join("");
+$("filtres").oninput = () => afficher();
+const razFiltres = () => { $("fOp").value = $("fDu").value = $("fAu").value = ""; };
+$("fRaz").onclick = () => { razFiltres(); afficher(); };
+$("abandon").onclick = () => { quitterEdition(); onglet = "encours"; afficher(); };
+$("planning").onclick = () => {
+  $("toast").hidden = false;
+  clearTimeout(minuterieToast);
+  minuterieToast = setTimeout(() => $("toast").hidden = true, 1800);
+};
 
 $("login").onsubmit = async e => {
   e.preventDefault();
   const n = +$("op").value.trim();
   if(!MDP[n] || $("mdp").value !== MDP[n]){ $("erreur").textContent = "Numéro ou mot de passe incorrect."; return; }
-  moi = n; onglet = "accueil"; mois = new Date();
+  moi = n; onglet = "accueil"; mois = new Date(); edition = null; razFiltres(); $("toast").hidden = true;
   document.querySelector("header").style.cssText = couleur(n);
   $("erreur").textContent = $("op").value = $("mdp").value = $("retour").textContent = "";
   $("demande").reset(); $("cible").value = n; moisMini = new Date(); theme(n); vider();
@@ -390,15 +454,18 @@ $("mSuiv").onclick = () => { moisMini = new Date(moisMini.getFullYear(), moisMin
 $("app").onclick = async e => {
   const b = e.target.closest("button");
   if(!b) return;
-  if(b.dataset.onglet){ onglet = b.dataset.onglet; $("retour").textContent = ""; vider(); afficher(); charger(); }
+  if(b.dataset.onglet){ quitterEdition(); onglet = b.dataset.onglet; $("retour").textContent = ""; vider(); afficher(); charger(); }
   if(b.dataset.id){
     const suppr = b.dataset.etat === "supprime";
+    if(b.dataset.etat === "modifier"){ const x = conges[b.dataset.id]; if(x) modifier(x); return; }
     if(suppr && !confirm("Supprimer cette demande ?")) return;
     b.disabled = true;
     await charger();
     const c = conges[b.dataset.id];
     if(suppr){
       if(c && c.etat === "attente") await supprimer(c.id);
+      // un congé déjà accepté reste dans l'historique, marqué « Annulé »
+      else if(c && c.etat === "accepte") await enregistrer({...c, etat:"annule"});
       else { afficher(); $("info").textContent = "Cette demande a déjà été traitée."; }
     } else if(c) await enregistrer({...c, etat:b.dataset.etat});
   }
@@ -406,7 +473,7 @@ $("app").onclick = async e => {
 
 $("demande").onsubmit = async e => {
   e.preventDefault();
-  const c = {id:"c"+Date.now()+Math.floor(Math.random()*1000), op: chef() ? +$("cible").value : moi,
+  const c = {id: edition || "c"+Date.now()+Math.floor(Math.random()*1000), op: chef() ? +$("cible").value : moi,
     du:$("du").value, au:$("au").value, note:$("note").value.trim(), etat: chef() ? "accepte" : "attente"};
   const dire = (t, ok) => { $("retour").style.color = ok ? "#1f6b3f" : ""; $("retour").textContent = t; };
   if(!c.du) return dire("Indiquez la date de début (jj/mm/aaaa).");
@@ -414,11 +481,14 @@ $("demande").onsubmit = async e => {
   c.au = c.au || c.du;
   if(c.au < c.du) return dire("La date de fin doit suivre la date de début.");
   await charger();
-  if(tous().some(x => x.op === c.op && ["attente","accepte"].includes(x.etat) && croise(x,c)))
+  if(edition && !["attente","accepte"].includes(conges[edition]?.etat))
+    return dire("Cette demande n’est plus modifiable.");
+  if(tous().some(x => x.id !== c.id && x.op === c.op && ["attente","accepte"].includes(x.etat) && croise(x,c)))
     return dire("Un congé existe déjà sur ces dates.");
   if(await enregistrer(c)){
-    $("note").value = ""; vider();
-    dire(chef() ? "Congé enregistré." : "Demande envoyée.", true);
+    const modifie = !!edition;
+    edition = null; $("cible").value = moi; $("note").value = ""; vider(); afficher();
+    dire(modifie ? (chef() ? "Congé modifié." : "Modification envoyée pour validation.") : chef() ? "Congé enregistré." : "Demande envoyée.", true);
   }
 };
 </script>
