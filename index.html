@@ -23,17 +23,26 @@ header button{background:transparent;color:inherit;border-color:currentColor}
 #onglets button{border:0;border-radius:30px;padding:10px 36px;font-weight:bold;font-size:1.05rem}
 #onglets button.actif{background:#fff;color:#241f2b}
 #quitter{justify-self:end}
-.choixEspace{display:flex;justify-content:center;gap:12px;margin:5vh 16px 0}
-.choixEspace button{min-width:174px;padding:14px;border-radius:30px;font-weight:bold;font-size:1.05rem}
+
+/* Page de garde élargie pour version PC */
+.choixEspace{display:flex;justify-content:center;gap:16px;margin:4vh 24px 0}
+.choixEspace button{min-width:210px;padding:14px 24px;border-radius:30px;font-weight:bold;font-size:1.08rem}
 .choixEspace .actif{background:var(--profond);border-color:var(--profond);color:#fff}
 button:disabled{opacity:.5;cursor:not-allowed}
-#login{max-width:360px;margin:24px auto;padding:28px 24px;display:grid;gap:12px;background:var(--blanc);border:1px solid var(--bleu);border-radius:18px;text-align:center}
-.logo{width:110px;margin:auto}
+#login{width:min(560px,calc(100vw - 32px));max-width:560px;margin:28px auto;padding:36px 40px;display:grid;gap:14px;background:var(--blanc);border:1px solid var(--bleu);border-radius:22px;text-align:center;box-shadow:0 14px 36px rgba(12,49,73,.08)}
+#login h1{font-size:1.85rem}
+.logo{width:132px;margin:auto}
 .fixe{text-align:left;font-weight:bold}
+#login input,#login button{padding:11px 14px;font-size:1rem}
+
 main{max-width:1500px;margin:auto;padding:20px 24px}
 .grille{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-items:stretch}
 .grille.avecForm{grid-template-columns:minmax(0,1fr) 380px}
-@media(max-width:900px){.grille.avecForm{grid-template-columns:minmax(0,1fr)}header{grid-template-columns:1fr}}
+@media(max-width:900px){
+  .grille.avecForm{grid-template-columns:minmax(0,1fr)}
+  header{grid-template-columns:1fr}
+  #login{padding:24px 20px}
+}
 .bloc{background:var(--blanc);border:1px solid var(--bleu);border-radius:18px;padding:18px}
 .cote{display:flex;flex-direction:column;gap:20px}
 #demande{flex:1;display:flex;flex-direction:column;gap:12px}
@@ -63,9 +72,10 @@ label{display:grid;gap:4px;font-size:.9rem;margin-bottom:10px}
 .periode{background:var(--givre);border:1px dashed var(--profond);border-radius:10px;padding:10px}
 #listes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:20px;margin-top:20px;align-items:start}
 .ligne{margin-top:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-top:1px solid var(--glace);padding-top:10px}
-.ligne div{margin-right:auto}
+.ligne div{margin-right:auto;min-width:220px}
+.metaDate{display:inline-block;font-size:.78rem;opacity:.85;margin-bottom:2px}
 .etat{font-size:.8rem;border-radius:20px;padding:2px 10px;background:var(--glace)}
-.etat.accepte{background:#c9f0dc}.etat.refuse{background:#f8d5da}
+.etat.accepte{background:#c9f0dc}.etat.refuse{background:#f8d5da}.etat.annule{background:#e6e8ec}
 .msg{min-height:1.2em;font-size:.9rem;color:#9b1c31}
 #notif{margin-bottom:16px}
 #aValider{flex:1}
@@ -80,6 +90,26 @@ label{display:grid;gap:4px;font-size:.9rem;margin-bottom:10px}
 .vide{text-align:center;margin-top:60px;line-height:2}
 #info:empty{display:none}
 #notif{margin:0;padding:10px 16px;max-height:92px;overflow:auto;flex:none}
+
+/* Boutons icônes crayon / croix */
+.btnIcone{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;padding:0;border-radius:9px;transition:transform .12s ease,background .15s ease}
+.btnIcone:hover{transform:translateY(-1px)}
+.btnIcone.modifier{background:#eef6fc;border-color:var(--profond);color:var(--profond)}
+.btnIcone.supprimer{background:#fff2f4;border-color:#c62828;color:#c62828}
+.btnIcone svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+
+/* Filtres historique */
+.filtresHisto{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr)) auto;gap:10px;align-items:end;margin:12px 0 6px;padding:12px;background:var(--givre);border:1px solid var(--glace);border-radius:12px}
+.filtresHisto label{margin:0;font-size:.82rem}
+.filtresHisto input,.filtresHisto select{padding:7px 10px;font-size:.9rem}
+@media(max-width:640px){.filtresHisto{grid-template-columns:1fr}}
+
+/* Modale pop-up (planning + édition demande) */
+.voileModal{position:fixed;inset:0;z-index:50;background:rgba(12,49,73,.42);display:flex;align-items:center;justify-content:center;padding:16px}
+.fenetreModal{width:min(460px,100%);background:var(--blanc);border:2px solid var(--profond);border-radius:18px;padding:24px;box-shadow:0 20px 48px rgba(12,49,73,.28);display:grid;gap:14px}
+.fenetreModal h3{font-size:1.2rem;color:var(--titre,var(--profond))}
+.actionsModal{display:flex;justify-content:flex-end;gap:10px;margin-top:4px}
+
 @media(min-width:901px){
   #app{height:100vh;height:100dvh;display:flex;flex-direction:column}
   header{padding:8px 24px;flex:none}
@@ -111,7 +141,7 @@ label{display:grid;gap:4px;font-size:.9rem;margin-bottom:10px}
 
 <div id="accueilLogin">
 <nav class="choixEspace" aria-label="Choisir un espace">
-  <button type="button" disabled>Planning <small>bientôt</small></button>
+  <button type="button" id="btnPlanning">Planning</button>
   <button type="button" class="actif" aria-current="page">Congés</button>
 </nav>
 <form id="login">
@@ -164,6 +194,41 @@ label{display:grid;gap:4px;font-size:.9rem;margin-bottom:10px}
   </main>
 </div>
 
+<!-- Pop-up Planning -->
+<div class="voileModal" id="modalPlanning" hidden role="dialog" aria-modal="true" aria-labelledby="titreModalPlanning">
+  <div class="fenetreModal">
+    <h3 id="titreModalPlanning">Planning</h3>
+    <p>pas accesible prochainement</p>
+    <div class="actionsModal">
+      <button type="button" class="plein" id="fermerModalPlanning">OK</button>
+    </div>
+  </div>
+</div>
+
+<!-- Pop-up Modification demande / congé -->
+<div class="voileModal" id="modalModif" hidden role="dialog" aria-modal="true" aria-labelledby="titreModalModif">
+  <form class="fenetreModal" id="formModif">
+    <h3 id="titreModalModif">Modifier la demande</h3>
+    <input type="hidden" id="modId">
+    <label>Du (jj/mm/aaaa)<input id="modDu" placeholder="jj/mm/aaaa" maxlength="10" required></label>
+    <label>Au (jj/mm/aaaa)<input id="modAu" placeholder="jj/mm/aaaa" maxlength="10" required></label>
+    <label id="blocModEtat">Statut
+      <select id="modEtat">
+        <option value="attente">En attente</option>
+        <option value="accepte">Accepté</option>
+        <option value="refuse">Refusé</option>
+        <option value="annule">Annulé</option>
+      </select>
+    </label>
+    <label>Commentaire<textarea id="modNote" rows="2" maxlength="200"></textarea></label>
+    <p class="msg" id="modErreur" role="alert"></p>
+    <div class="actionsModal">
+      <button type="button" id="annulerModif">Annuler</button>
+      <button type="submit" class="plein">Enregistrer</button>
+    </div>
+  </form>
+</div>
+
 <script>
 // ===== CONFIGURATION =====
 // Base partagée : Firebase Firestore (projet gestion-des-conges)
@@ -189,13 +254,31 @@ const couleur = n => COUL[n] ? `--c:${COUL[n][0]};--t:${COUL[n][1]}` : "";
 const $ = id => document.getElementById(id);
 const ETATS = {attente:"En attente", accepte:"Accepté", refuse:"Refusé", annule:"Annulé"};
 let moi = null, onglet = "accueil", conges = {}, mois = new Date(), minuterie;
+let filtresH = {mois:"", op:"", date:""};
 
 const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
-const fr = s => s.split("-").reverse().join("/");
+const aujIso = () => iso(new Date());
+const fr = s => s ? s.split("-").reverse().join("/") : "";
+const frCourt = s => {
+  if(!s) return "";
+  const [a, m, j] = s.split("-");
+  return `${j}/${m}/${String(a).slice(-2)}`;
+};
+const parseFr = val => {
+  const m = String(val||"").trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if(!m) return "";
+  const j = +m[1], mo = +m[2], a = +m[3];
+  const d = new Date(a, mo-1, j);
+  if(d.getFullYear() !== a || d.getMonth() !== mo-1 || d.getDate() !== j) return "";
+  return iso(d);
+};
 const propre = s => String(s||"").replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const chef = () => CHEFS.includes(moi);
 const tous = () => Object.values(conges).sort((a,b) => a.du.localeCompare(b.du));
 const croise = (a,b) => a.du <= b.au && b.du <= a.au;
+
+const ICONE_CRAYON = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>`;
+const ICONE_CROIX = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="M6 6l12 12"/></svg>`;
 
 async function api(chemin, options){
   const r = await fetch(`${BASE}${chemin}${chemin.includes("?") ? "&" : "?"}key=${CLE_API}`, options);
@@ -227,7 +310,7 @@ async function enregistrer(c){
     const {id, ...donnees} = c;
     const fields = {};
     for(const [k,v] of Object.entries(donnees))
-      fields[k] = typeof v === "number" ? {integerValue:String(v)} : {stringValue:v};
+      fields[k] = typeof v === "number" ? {integerValue:String(v)} : {stringValue:String(v ?? "")};
     await api(`/${id}`, {method:"PATCH", headers:{"Content-Type":"application/json"}, body:JSON.stringify({fields})});
     await charger();
     return true;
@@ -241,15 +324,22 @@ async function supprimer(id){
   }catch(e){ $("info").textContent = `Suppression impossible (erreur ${e.message}).`; }
 }
 
+function texteDemande(c){
+  const prefixe = c.dateDemande ? `Le ${frCourt(c.dateDemande)} · ` : "";
+  return `${prefixe}${nomOp(c.op)} a fait la demande du ${fr(c.du)} au ${fr(c.au)}`;
+}
+
 function ligne(c, actions){
   const autres = chef() && c.etat === "attente"
     ? [...new Set(tous().filter(x => x.op !== c.op && x.etat === "accepte" && croise(x,c)).map(x => nomOp(x.op)))] : [];
-  return `<div class="ligne" style="${couleur(c.op)};border-left:6px solid var(--c);padding-left:8px"><div><b>${nomOp(c.op)}</b><br>du ${fr(c.du)} au ${fr(c.au)}
+  return `<div class="ligne" style="${couleur(c.op)};border-left:6px solid var(--c);padding-left:8px"><div><b>${propre(texteDemande(c))}</b>
     ${c.note ? "<br><small>"+propre(c.note)+"</small>" : ""}
     ${autres.length ? "<br><small>⚠ Déjà en congé sur cette période : "+autres.join(", ")+"</small>" : ""}</div>
-    <span class="etat ${propre(c.etat)}">${ETATS[c.etat]}</span>${actions||""}</div>`;
+    <span class="etat ${propre(c.etat)}">${ETATS[c.etat] || propre(c.etat)}</span>${actions||""}</div>`;
 }
 const bouton = (c, etat, texte) => `<button data-id="${propre(c.id)}" data-etat="${etat}">${texte}</button>`;
+const boutonIcone = (c, action, titre, svg) =>
+  `<button type="button" class="btnIcone ${action}" data-id="${propre(c.id)}" data-action="${action}" title="${titre}" aria-label="${titre}">${svg}</button>`;
 
 function calendrier(){
   const a = mois.getFullYear(), m = mois.getMonth();
@@ -261,7 +351,7 @@ function calendrier(){
     const we = new Date(a,m,j).getDay()%6 === 0 ? "we" : "";
     const marques = tous().filter(c => ["accepte","attente"].includes(c.etat) && c.du <= d && d <= c.au)
       .map(c => `<i class="${c.etat}" style="${couleur(c.op)}">${nomOp(c.op)}</i>`).join("");
-    h += `<div data-d="${d}" class="jour ${we} ${d === iso(new Date()) ? "auj" : ""}">${j}${marques}</div>`;
+    h += `<div data-d="${d}" class="jour ${we} ${d === aujIso() ? "auj" : ""}">${j}${marques}</div>`;
   }
   $("cal").innerHTML = h;
   peindre();
@@ -280,7 +370,7 @@ function peindre(){
   h += "<div></div>".repeat((new Date(a,m,1).getDay()+6)%7);
   for(let j=1; j<=new Date(a,m+1,0).getDate(); j++){
     const d = iso(new Date(a,m,j));
-    h += `<button type="button" data-d="${d}" class="${du && d >= du && d <= au ? "sel" : ""} ${d === iso(new Date()) ? "auj" : ""}">${j}</button>`;
+    h += `<button type="button" data-d="${d}" class="${du && d >= du && d <= au ? "sel" : ""} ${d === aujIso() ? "auj" : ""}">${j}</button>`;
   }
   $("mini").innerHTML = h;
   const jours = du ? Math.round((Date.parse(au) - Date.parse(du)) / 864e5) + 1 : 0;
@@ -292,13 +382,52 @@ function etendre(d){
   peindre();
 }
 
+function filtrerHistorique(items){
+  return items.filter(c => {
+    if(filtresH.op && String(c.op) !== String(filtresH.op)) return false;
+    if(filtresH.mois){
+      const matchMois = (c.du && c.du.startsWith(filtresH.mois))
+        || (c.au && c.au.startsWith(filtresH.mois))
+        || (c.dateDemande && c.dateDemande.startsWith(filtresH.mois));
+      if(!matchMois) return false;
+    }
+    if(filtresH.date){
+      const surPeriode = c.du && c.au && c.du <= filtresH.date && filtresH.date <= c.au;
+      const jourDemande = c.dateDemande === filtresH.date;
+      if(!surPeriode && !jourDemande) return false;
+    }
+    return true;
+  });
+}
+
+function barreFiltresHtml(){
+  const optionsOp = `<option value="">Tous les opérateurs</option>`
+    + Object.keys(MDP).map(n => `<option value="${n}" ${String(filtresH.op)===String(n)?"selected":""}>${nomOp(n)}</option>`).join("");
+  return `<div class="filtresHisto" id="filtresHisto">
+    <label>Mois<input type="month" id="filtreMois" value="${propre(filtresH.mois)}"></label>
+    <label>Opérateur<select id="filtreOp">${optionsOp}</select></label>
+    <label>Date (demande ou congé)<input type="date" id="filtreDate" value="${propre(filtresH.date)}"></label>
+    <button type="button" id="resetFiltres">Réinitialiser</button>
+  </div>`;
+}
+
+function actionsLigneHistorique(c, auj){
+  const out = [];
+  const peutModifier = (c.etat === "attente" && c.op === moi) || chef();
+  const peutSupprimer = (c.etat === "attente" && c.op === moi) || chef();
+  if(peutModifier) out.push(boutonIcone(c, "modifier", "Modifier la demande", ICONE_CRAYON));
+  if(peutSupprimer) out.push(boutonIcone(c, "supprimer", "Supprimer la demande", ICONE_CROIX));
+  if(chef() && c.etat === "accepte" && c.au >= auj) out.push(bouton(c, "annule", "Annuler le congé"));
+  return out.join("");
+}
+
 function afficher(){
   const attente = tous().filter(c => c.etat === "attente");
   const onglets = chef()
     ? {accueil:"Accueil" + (attente.length ? ` (${attente.length})` : ""), poser:"Poser un congé", historique:"Historique"}
     : {accueil:"Accueil", encours:"Mes demandes", historique:"Historique"};
   $("onglets").innerHTML = Object.entries(onglets).map(([k,v]) => `<button data-onglet="${k}" class="${k===onglet?"actif":""}">${v}</button>`).join("");
-  const mes = tous().filter(c => c.op === moi), auj = iso(new Date()), accueil = onglet === "accueil" || onglet === "poser";
+  const mes = tous().filter(c => c.op === moi), auj = aujIso(), accueil = onglet === "accueil" || onglet === "poser";
   $("accueil").hidden = !accueil;
   $("listes").hidden = accueil;
   $("pourQui").hidden = !chef();
@@ -314,25 +443,82 @@ function afficher(){
     `<div class="carte" style="${couleur(c.op)}">${ligne(c, bouton(c,"accepte","✓ Accepter") + bouton(c,"refuse","✕ Refuser"))}</div>`).join("")
     || '<p class="vide">🌿<br>Aucune demande à valider.</p>');
 
-  const liste = (titre, items) => `<div class="bloc"><h2>${titre}</h2>` +
-    (items.map(c => ligne(c,
-      c.etat === "attente" && c.op === moi ? bouton(c,"supprime","Supprimer")
-      : chef() && c.etat === "accepte" && c.au >= auj ? bouton(c,"annule","Annuler le congé") : "")).join("")
-    || "<p>Rien à afficher pour le moment.</p>") + "</div>";
-  $("listes").innerHTML = onglet === "encours"
-    ? liste("Mes demandes en cours", mes.filter(c => c.etat === "attente"))
-    : liste("Historique", (chef() ? tous() : mes.filter(c => c.etat !== "attente")).reverse());
+  if(onglet === "encours"){
+    const items = mes.filter(c => c.etat === "attente");
+    $("listes").innerHTML = `<div class="bloc"><h2>Mes demandes en cours</h2>`
+      + (items.map(c => ligne(c,
+          boutonIcone(c, "modifier", "Modifier la demande", ICONE_CRAYON)
+          + boutonIcone(c, "supprimer", "Supprimer la demande", ICONE_CROIX)
+        )).join("") || "<p>Rien à afficher pour le moment.</p>")
+      + `</div>`;
+  } else if(!accueil){
+    const baseHisto = (chef() ? tous() : mes.filter(c => c.etat !== "attente")).slice().reverse();
+    const itemsFiltres = filtrerHistorique(baseHisto);
+    $("listes").innerHTML = `<div class="bloc"><h2>Historique</h2>`
+      + barreFiltresHtml()
+      + (itemsFiltres.map(c => ligne(c, actionsLigneHistorique(c, auj))).join("")
+          || "<p>Aucune demande ne correspond aux filtres.</p>")
+      + `</div>`;
+    attacherFiltres();
+  }
+}
+
+function attacherFiltres(){
+  const fm = $("filtreMois"), fo = $("filtreOp"), fd = $("filtreDate"), frs = $("resetFiltres");
+  if(fm) fm.onchange = () => { filtresH.mois = fm.value; afficher(); };
+  if(fo) fo.onchange = () => { filtresH.op = fo.value; afficher(); };
+  if(fd) fd.onchange = () => { filtresH.date = fd.value; afficher(); };
+  if(frs) frs.onclick = () => { filtresH = {mois:"", op:"", date:""}; afficher(); };
 }
 
 $("legende").innerHTML = Object.keys(MDP).map(n => `<span style="${couleur(n)}">${nomOp(n)}</span>`).join("");
 $("cible").innerHTML = Object.keys(MDP).map(n => `<option value="${n}">${nomOp(n)}</option>`).join("");
 $("logoHaut").src = $("logo").src;
 
+// Pop-up Planning
+$("btnPlanning").onclick = () => { $("modalPlanning").hidden = false; };
+$("fermerModalPlanning").onclick = () => { $("modalPlanning").hidden = true; };
+$("modalPlanning").onclick = e => { if(e.target === $("modalPlanning")) $("modalPlanning").hidden = true; };
+
+// Pop-up Modification
+function ouvrirModif(c){
+  $("modId").value = c.id;
+  $("modDu").value = fr(c.du);
+  $("modAu").value = fr(c.au);
+  $("modNote").value = c.note || "";
+  $("modEtat").value = c.etat || "attente";
+  $("blocModEtat").hidden = !chef();
+  $("modErreur").textContent = "";
+  $("modalModif").hidden = false;
+}
+function fermerModif(){ $("modalModif").hidden = true; }
+$("annulerModif").onclick = fermerModif;
+$("modalModif").onclick = e => { if(e.target === $("modalModif")) fermerModif(); };
+
+$("formModif").onsubmit = async e => {
+  e.preventDefault();
+  const id = $("modId").value;
+  const existant = conges[id];
+  if(!existant){ fermerModif(); return; }
+  const duIso = parseFr($("modDu").value);
+  const auIso = parseFr($("modAu").value);
+  if(!duIso || !auIso){ $("modErreur").textContent = "Utilisez le format jj/mm/aaaa."; return; }
+  if(auIso < duIso){ $("modErreur").textContent = "La date de fin doit suivre la date de début."; return; }
+  const maj = {
+    ...existant,
+    du: duIso,
+    au: auIso,
+    note: $("modNote").value.trim(),
+    etat: chef() ? $("modEtat").value : existant.etat
+  };
+  if(await enregistrer(maj)) fermerModif();
+};
+
 $("login").onsubmit = async e => {
   e.preventDefault();
   const n = +$("op").value.trim();
   if(!MDP[n] || $("mdp").value !== MDP[n]){ $("erreur").textContent = "Numéro ou mot de passe incorrect."; return; }
-  moi = n; onglet = "accueil"; mois = new Date();
+  moi = n; onglet = "accueil"; mois = new Date(); filtresH = {mois:"", op:"", date:""};
   document.querySelector("header").style.cssText = couleur(n);
   $("erreur").textContent = $("op").value = $("mdp").value = $("retour").textContent = "";
   $("demande").reset(); $("cible").value = n; moisMini = new Date(); theme(n); vider();
@@ -367,17 +553,24 @@ document.onpointerup = document.onpointercancel = () => {
 };
 // saisie au clavier
 function saisir(e){
-  const m = e.target.value.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-  const d = m ? new Date(+m[3], m[2]-1, +m[1]) : null;
-  const ok = d && d.getDate() === +m[1];
-  $(e.target.id === "tdu" ? "du" : "au").value = ok ? iso(d) : "";
+  const okIso = parseFr(e.target.value);
+  $(e.target.id === "tdu" ? "du" : "au").value = okIso;
   ancre = null;
-  if(ok){ mois = new Date(d.getFullYear(), d.getMonth(), 1); moisMini = mois; calendrier(); } else peindre();
+  if(okIso){
+    const d = new Date(okIso + "T00:00:00");
+    mois = new Date(d.getFullYear(), d.getMonth(), 1); moisMini = mois; calendrier();
+  } else peindre();
 }
 $("tdu").oninput = $("tau").oninput = saisir;
 $("ouvrir").onclick = () => { $("pop").hidden = !$("pop").hidden; };
 document.addEventListener("pointerdown", e => { if(!e.composedPath().includes($("champs"))) $("pop").hidden = true; });
-document.addEventListener("keydown", e => { if(e.key === "Escape") $("pop").hidden = true; });
+document.addEventListener("keydown", e => {
+  if(e.key === "Escape"){
+    $("pop").hidden = true;
+    $("modalPlanning").hidden = true;
+    fermerModif();
+  }
+});
 // au clavier (Entrée ou Espace)
 $("mini").onclick = e => {
   const j = e.target.closest("[data-d]");
@@ -390,24 +583,45 @@ $("mSuiv").onclick = () => { moisMini = new Date(moisMini.getFullYear(), moisMin
 $("app").onclick = async e => {
   const b = e.target.closest("button");
   if(!b) return;
-  if(b.dataset.onglet){ onglet = b.dataset.onglet; $("retour").textContent = ""; vider(); afficher(); charger(); }
-  if(b.dataset.id){
-    const suppr = b.dataset.etat === "supprime";
-    if(suppr && !confirm("Supprimer cette demande ?")) return;
+  if(b.dataset.onglet){ onglet = b.dataset.onglet; $("retour").textContent = ""; vider(); afficher(); charger(); return; }
+  if(!b.dataset.id) return;
+
+  if(b.dataset.action === "modifier"){
+    const c = conges[b.dataset.id];
+    if(c) ouvrirModif(c);
+    return;
+  }
+
+  const suppr = b.dataset.etat === "supprime" || b.dataset.action === "supprimer";
+  if(suppr){
+    if(!confirm("Supprimer cette demande ?")) return;
     b.disabled = true;
     await charger();
     const c = conges[b.dataset.id];
-    if(suppr){
-      if(c && c.etat === "attente") await supprimer(c.id);
-      else { afficher(); $("info").textContent = "Cette demande a déjà été traitée."; }
-    } else if(c) await enregistrer({...c, etat:b.dataset.etat});
+    if(c && (c.etat === "attente" || chef())) await supprimer(c.id);
+    else { afficher(); $("info").textContent = "Cette demande ne peut plus être supprimée."; }
+    return;
+  }
+
+  if(b.dataset.etat){
+    b.disabled = true;
+    await charger();
+    const c = conges[b.dataset.id];
+    if(c) await enregistrer({...c, etat:b.dataset.etat});
   }
 };
 
 $("demande").onsubmit = async e => {
   e.preventDefault();
-  const c = {id:"c"+Date.now()+Math.floor(Math.random()*1000), op: chef() ? +$("cible").value : moi,
-    du:$("du").value, au:$("au").value, note:$("note").value.trim(), etat: chef() ? "accepte" : "attente"};
+  const c = {
+    id:"c"+Date.now()+Math.floor(Math.random()*1000),
+    op: chef() ? +$("cible").value : moi,
+    du:$("du").value,
+    au:$("au").value,
+    note:$("note").value.trim(),
+    dateDemande: aujIso(),
+    etat: chef() ? "accepte" : "attente"
+  };
   const dire = (t, ok) => { $("retour").style.color = ok ? "#1f6b3f" : ""; $("retour").textContent = t; };
   if(!c.du) return dire("Indiquez la date de début (jj/mm/aaaa).");
   if(!c.au && $("tau").value) return dire("Date de fin invalide (jj/mm/aaaa).");
