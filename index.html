@@ -80,18 +80,31 @@ label{display:grid;gap:4px;margin-bottom:10px;font-size:.9rem}
   </main>
 </div>
 
-<script>
-// ===== CONFIGURATION =====
-// Pour partager les congés entre tous les appareils, collez ici l'adresse
-// de votre base Firebase Realtime Database. Vide = données sur cet appareil seulement.
-const BASE_URL = "";
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, collection, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+// ===== CONFIGURATION FIREBASE =====
+const firebaseConfig = {
+  apiKey: "AIzaSyADynLN012sRQjBRQTOcjTlTKayCLsWeJs",
+  authDomain: "gestion-des-conges-2ce4a.firebaseapp.com",
+  projectId: "gestion-des-conges-2ce4a",
+  storageBucket: "gestion-des-conges-2ce4a.firebasestorage.app",
+  messagingSenderId: "592911684089",
+  appId: "1:592911684089:web:a94253210fdc070e6f6d28",
+  measurementId: "G-VSQTDF33S3"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const colConges = collection(db, "conges");
+
 const MDP = {2:"2", 3:"3", 4:"4", 5:"5", 6:"2412", 7:"0804"};
 const CHEFS = [6,7];
 
 const $ = id => document.getElementById(id);
-const CLE = "conges-v1";
 const ETATS = {attente:"En attente", accepte:"Accepté", refuse:"Refusé", annule:"Annulé"};
-let moi = null, onglet = "accueil", conges = {}, mois = new Date(), minuterie;
+let moi = null, onglet = "accueil", conges = {}, mois = new Date(), desabonner = null;
 
 const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
 const fr = s => s.split("-").reverse().join("/");
@@ -100,31 +113,29 @@ const chef = () => CHEFS.includes(moi);
 const tous = () => Object.values(conges).sort((a,b) => a.du.localeCompare(b.du));
 const croise = (a,b) => a.du <= b.au && b.du <= a.au;
 
-async function charger(){
-  try{
-    if(BASE_URL){
-      const r = await fetch(`${BASE_URL.replace(/\/$/,"")}/conges.json`);
-      if(!r.ok) throw 0;
-      conges = await r.json() || {};
-    } else conges = JSON.parse(localStorage.getItem(CLE)) || {};
+function ecouterConges(){
+  if(desabonner) desabonner();
+  desabonner = onSnapshot(colConges, snap => {
+    conges = {};
+    snap.forEach(d => { conges[d.id] = d.data(); });
     $("info").textContent = "";
-  }catch(e){ $("info").textContent = "Chargement impossible. Vérifiez la connexion et la configuration."; }
-  if(moi) afficher();
+    if(moi) afficher();
+  }, err => {
+    $("info").textContent = "Chargement impossible. Vérifiez que les règles Firestore sont publiées sur 'if true'.";
+    console.error(err);
+  });
 }
 
 async function enregistrer(c){
   try{
-    if(BASE_URL){
-      const r = await fetch(`${BASE_URL.replace(/\/$/,"")}/conges/${c.id}.json`, {method:"PUT", body:JSON.stringify(c)});
-      if(!r.ok) throw 0;
-    } else {
-      const local = JSON.parse(localStorage.getItem(CLE)) || {};
-      local[c.id] = c;
-      localStorage.setItem(CLE, JSON.stringify(local));
-    }
-    await charger();
+    await setDoc(doc(db, "conges", c.id), c);
+    $("info").textContent = "";
     return true;
-  }catch(e){ $("info").textContent = "Enregistrement impossible, réessayez."; return false; }
+  }catch(e){
+    $("info").textContent = "Enregistrement impossible, réessayez.";
+    console.error(e);
+    return false;
+  }
 }
 
 function ligne(c, actions){
@@ -187,7 +198,7 @@ $("op").innerHTML = Object.keys(MDP).map(n => `<option value="${n}">Opérateur $
 $("cible").innerHTML = $("op").innerHTML;
 $("logoHaut").src = $("logo").src;
 
-$("login").onsubmit = async e => {
+$("login").onsubmit = e => {
   e.preventDefault();
   const n = +$("op").value;
   if($("mdp").value !== MDP[n]){ $("erreur").textContent = "Mot de passe incorrect."; return; }
@@ -196,11 +207,10 @@ $("login").onsubmit = async e => {
   $("demande").reset(); $("cible").value = n;
   $("nom").textContent = `Pharmacie du Libron · Opérateur ${n}`;
   $("login").hidden = true; $("app").hidden = false;
-  await charger();
-  minuterie = setInterval(charger, 15000);
+  ecouterConges();
 };
 
-$("quitter").onclick = () => { moi = null; clearInterval(minuterie); $("app").hidden = true; $("login").hidden = false; };
+$("quitter").onclick = () => { moi = null; if(desabonner){ desabonner(); desabonner = null; } $("app").hidden = true; $("login").hidden = false; };
 $("prec").onclick = () => { mois = new Date(mois.getFullYear(), mois.getMonth()-1, 1); calendrier(); };
 $("suiv").onclick = () => { mois = new Date(mois.getFullYear(), mois.getMonth()+1, 1); calendrier(); };
 $("du").onchange = () => { $("au").min = $("du").value; };
@@ -211,7 +221,6 @@ $("app").onclick = async e => {
   if(b.dataset.onglet){ onglet = b.dataset.onglet; $("retour").textContent = ""; afficher(); }
   if(b.dataset.id){
     b.disabled = true;
-    await charger();
     const c = conges[b.dataset.id];
     if(c) await enregistrer({...c, etat:b.dataset.etat});
   }
@@ -223,7 +232,6 @@ $("demande").onsubmit = async e => {
     du:$("du").value, au:$("au").value, note:$("note").value.trim(), etat: chef() ? "accepte" : "attente"};
   const dire = t => $("retour").textContent = t;
   if(c.au < c.du) return dire("La date de fin doit suivre la date de début.");
-  await charger();
   if(tous().some(x => x.op === c.op && ["attente","accepte"].includes(x.etat) && croise(x,c)))
     return dire("Un congé existe déjà sur ces dates.");
   if(await enregistrer(c)){
