@@ -78,6 +78,33 @@ label{display:grid;gap:4px;font-size:.9rem;margin-bottom:10px}
 .carte [data-etat="refuse"]{background:#fff;border-color:#c62828;color:#c62828}
 .carte .etat{display:none}
 .vide{text-align:center;margin-top:60px;line-height:2}
+#info:empty{display:none}
+#notif{margin:0;padding:10px 16px;max-height:92px;overflow:auto;flex:none}
+@media(min-width:901px){
+  #app{height:100vh;height:100dvh;display:flex;flex-direction:column}
+  header{padding:8px 24px;flex:none}
+  main{flex:1;min-height:0;width:100%;overflow:auto;padding:12px 24px;display:flex;flex-direction:column}
+  #accueil{flex:1;min-height:0;grid-template-rows:minmax(0,1fr)}
+  #accueil>.bloc{display:flex;flex-direction:column;min-height:0;padding:12px 16px}
+  #accueil .mois{margin-bottom:6px}
+  #accueil>.bloc .mois button{padding:4px 12px}
+  #cal{flex:1;min-height:0;grid-template-rows:auto;grid-auto-rows:minmax(0,1fr);gap:4px}
+  #cal .jour{min-height:0;overflow:auto;padding:3px 6px}
+  #legende{margin-top:8px}
+  .cote{min-height:0;gap:10px}
+  #aValider{min-height:0;overflow:auto}
+  #demande{min-height:0;overflow:auto;gap:7px;padding:12px 16px}
+  #demande>*{flex-shrink:0}
+  #demande input,#demande select,#demande textarea,#demande button{padding-top:5px;padding-bottom:5px}
+  #demande>.plein{padding:9px}
+  #demande .periode{padding:6px 10px}
+  #demande .msg:empty{display:none}
+  #champs input,#champs>button{height:36px}
+  #champs label{margin:0}
+  #pop{padding:8px}
+  #pop .mois{margin-bottom:4px}
+  .mini button{padding:3px 0!important}
+}
 </style>
 </head>
 <body>
@@ -102,7 +129,6 @@ label{display:grid;gap:4px;font-size:.9rem;margin-bottom:10px}
   <header><div class="marque"><img id="logoHaut" alt=""><b id="nom"></b></div><nav id="onglets"></nav><button id="quitter">Déconnexion</button></header>
   <main>
     <p class="msg" id="info" role="status"></p>
-    <div class="bloc" id="notif" hidden></div>
     <section id="accueil" class="grille avecForm">
       <div class="bloc">
         <div class="mois"><button id="prec" aria-label="Mois précédent">‹</button><h2 id="titreMois"></h2><button id="suiv" aria-label="Mois suivant">›</button></div>
@@ -110,6 +136,7 @@ label{display:grid;gap:4px;font-size:.9rem;margin-bottom:10px}
         <div id="legende"></div>
       </div>
       <div class="cote" id="cote">
+        <div class="bloc" id="notif" hidden></div>
         <div class="bloc" id="aValider" hidden></div>
         <form class="bloc" id="demande" autocomplete="off">
           <h2 id="titreForm"></h2>
@@ -127,7 +154,7 @@ label{display:grid;gap:4px;font-size:.9rem;margin-bottom:10px}
           <p class="periode" id="periode" aria-live="polite"></p>
           <input type="hidden" id="du"><input type="hidden" id="au">
           <button type="button" id="effacer">Effacer les dates</button>
-          <label>Commentaire (facultatif)<textarea id="note" rows="2" maxlength="200"></textarea></label>
+          <label>Commentaire (facultatif)<textarea id="note" rows="1" maxlength="200"></textarea></label>
           <p class="msg" id="retour" role="status"></p>
           <button class="plein">Valider</button>
         </form>
