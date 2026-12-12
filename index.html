@@ -53,9 +53,9 @@ h2{font-size:1.15rem;color:var(--titre,var(--profond))}
 #legende{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 #legende span{background:var(--c);color:var(--t);border-radius:20px;padding:4px 12px;font-size:.85rem}
 label{display:grid;gap:4px;font-size:.9rem;margin-bottom:10px}
-#champs{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#champs{position:relative;display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end}
 #champs input{width:100%;min-width:0}
-#champs>button{grid-column:1/-1}
+#champs>button{margin-bottom:10px;font-size:1.2rem;padding:7px 10px}
 #pop{position:absolute;top:100%;left:0;right:0;z-index:5;margin-top:6px;background:#fff;border:2px solid var(--profond);border-radius:14px;padding:12px;box-shadow:0 12px 30px rgba(20,20,40,.2)}
 .mini{gap:2px}
 .mini button{padding:8px 0;border-color:transparent;touch-action:none;user-select:none}
@@ -93,7 +93,7 @@ label{display:grid;gap:4px;font-size:.9rem;margin-bottom:10px}
   <main>
     <p class="msg" id="info" role="status"></p>
     <div class="bloc" id="notif" hidden></div>
-    <section id="accueil" class="grille">
+    <section id="accueil" class="grille avecForm">
       <div class="bloc">
         <div class="mois"><button id="prec" aria-label="Mois précédent">‹</button><h2 id="titreMois"></h2><button id="suiv" aria-label="Mois suivant">›</button></div>
         <div class="cal" id="cal"></div>
@@ -107,13 +107,13 @@ label{display:grid;gap:4px;font-size:.9rem;margin-bottom:10px}
           <div id="champs">
             <label>Du<input id="tdu" placeholder="jj/mm/aaaa" maxlength="10"></label>
             <label>Au<input id="tau" placeholder="jj/mm/aaaa" maxlength="10"></label>
-            <button type="button" id="ouvrir">📅 Ouvrir le calendrier</button>
+            <button type="button" id="ouvrir" aria-label="Ouvrir le calendrier" title="Ouvrir le calendrier">📅</button>
             <div id="pop" hidden>
               <div class="mois"><button type="button" id="mPrec" aria-label="Mois précédent">‹</button><b id="mTitre"></b><button type="button" id="mSuiv" aria-label="Mois suivant">›</button></div>
               <div class="cal mini" id="mini"></div>
             </div>
           </div>
-          <p><small>Tapez les dates, utilisez le calendrier, ou glissez sur le grand calendrier.</small></p>
+          <p><small>Tapez vos dates, ou cliquez sur 📅 puis sur le premier et le dernier jour.</small></p>
           <p class="periode" id="periode" aria-live="polite"></p>
           <input type="hidden" id="du"><input type="hidden" id="au">
           <button type="button" id="effacer">Effacer les dates</button>
@@ -151,7 +151,7 @@ const couleur = n => COUL[n] ? `--c:${COUL[n][0]};--t:${COUL[n][1]}` : "";
 
 const $ = id => document.getElementById(id);
 const ETATS = {attente:"En attente", accepte:"Accepté", refuse:"Refusé", annule:"Annulé"};
-let moi = null, onglet = "conges", conges = {}, mois = new Date(), minuterie;
+let moi = null, onglet = "accueil", conges = {}, mois = new Date(), minuterie;
 
 const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
 const fr = s => s.split("-").reverse().join("/");
@@ -237,8 +237,6 @@ function peindre(){
   const du = $("du").value, au = $("au").value || du;
   for(const [champ, v] of [["tdu", du], ["tau", $("au").value]])
     if(document.activeElement !== $(champ) || depart) $(champ).value = v ? fr(v) : "";
-  document.querySelectorAll("#cal [data-d]").forEach(x =>
-    x.classList.toggle("sel", onglet === "conges" && !!du && x.dataset.d >= du && x.dataset.d <= au));
   const a = moisMini.getFullYear(), m = moisMini.getMonth();
   $("mTitre").textContent = moisMini.toLocaleDateString("fr-FR", {month:"long", year:"numeric"});
   let h = ["L","M","M","J","V","S","D"].map(j => `<span>${j}</span>`).join("");
@@ -259,17 +257,17 @@ function etendre(d){
 
 function afficher(){
   const attente = tous().filter(c => c.etat === "attente");
-  $("onglets").innerHTML = `<button disabled title="Bientôt disponible">Planning</button><button class="actif" aria-current="page">Congés${chef() && attente.length ? ` (${attente.length})` : ""}</button>`;
-  const conge = onglet === "conges", mes = tous().filter(c => c.op === moi), auj = iso(new Date());
-  $("accueil").classList.toggle("avecForm", conge);
-  $("cal").classList.toggle("choix", conge);
-  $("cote").hidden = $("listes").hidden = !conge;
+  const onglets = {accueil:"Accueil" + (chef() && attente.length ? ` (${attente.length})` : ""), encours:"Mes demandes", historique:"Historique"};
+  $("onglets").innerHTML = Object.entries(onglets).map(([k,v]) => `<button data-onglet="${k}" class="${k===onglet?"actif":""}">${v}</button>`).join("");
+  const mes = tous().filter(c => c.op === moi), auj = iso(new Date()), accueil = onglet === "accueil";
+  $("accueil").hidden = !accueil;
+  $("listes").hidden = accueil;
   $("pourQui").hidden = !chef();
   $("titreForm").textContent = chef() ? "Poser un congé" : "Demande de congé";
   calendrier();
 
   const acceptes = mes.filter(c => c.etat === "accepte" && c.au >= auj);
-  $("notif").hidden = !acceptes.length;
+  $("notif").hidden = !accueil || !acceptes.length;
   $("notif").innerHTML = "<h2>✅ Congé accepté</h2>" + acceptes.map(c => `<p>Du ${fr(c.du)} au ${fr(c.au)}</p>`).join("");
   $("aValider").hidden = !chef();
   $("aValider").innerHTML = "<h2>Demandes à valider</h2>" + (attente.map(c => ligne(c, bouton(c,"accepte","Accepter") + bouton(c,"refuse","Refuser"))).join("") || "<p>Aucune demande à valider.</p>");
@@ -279,8 +277,9 @@ function afficher(){
       c.etat === "attente" && c.op === moi ? bouton(c,"supprime","Supprimer")
       : chef() && c.etat === "accepte" && c.au >= auj ? bouton(c,"annule","Annuler le congé") : "")).join("")
     || "<p>Rien à afficher pour le moment.</p>") + "</div>";
-  $("listes").innerHTML = liste("Mes demandes en cours", mes.filter(c => c.etat === "attente"))
-    + liste("Historique", (chef() ? tous() : mes.filter(c => c.etat !== "attente")).reverse());
+  $("listes").innerHTML = onglet === "encours"
+    ? liste("Mes demandes en cours", mes.filter(c => c.etat === "attente"))
+    : liste("Historique", (chef() ? tous() : mes.filter(c => c.etat !== "attente")).reverse());
 }
 
 $("legende").innerHTML = Object.keys(MDP).map(n => `<span style="${couleur(n)}">${nomOp(n)}</span>`).join("");
@@ -291,7 +290,7 @@ $("login").onsubmit = async e => {
   e.preventDefault();
   const n = +$("op").value.trim();
   if(!MDP[n] || $("mdp").value !== MDP[n]){ $("erreur").textContent = "Numéro ou mot de passe incorrect."; return; }
-  moi = n; onglet = "conges"; mois = new Date();
+  moi = n; onglet = "accueil"; mois = new Date();
   document.querySelector("header").style.cssText = couleur(n);
   $("erreur").textContent = $("op").value = $("mdp").value = $("retour").textContent = "";
   $("demande").reset(); $("cible").value = n; moisMini = new Date(); theme(n); vider();
@@ -307,15 +306,15 @@ $("suiv").onclick = () => { mois = new Date(mois.getFullYear(), mois.getMonth()+
 $("effacer").onclick = vider;
 function commencer(e){
   const x = e.target.closest("[data-d]");
-  if(!x || e.button || onglet !== "conges") return;
+  if(!x || e.button) return;
   e.preventDefault();
   document.activeElement.blur();
   second = !!ancre; depart = ancre || x.dataset.d; $("retour").textContent = ""; etendre(x.dataset.d);
 }
-$("mini").onpointerdown = $("cal").onpointerdown = commencer;
+$("mini").onpointerdown = commencer;
 document.onpointermove = e => {
   if(!depart) return;
-  const j = document.elementFromPoint(e.clientX, e.clientY)?.closest("#mini [data-d], #cal [data-d]");
+  const j = document.elementFromPoint(e.clientX, e.clientY)?.closest("#mini [data-d]");
   if(j) etendre(j.dataset.d);
 };
 document.onpointerup = document.onpointercancel = () => {
@@ -334,7 +333,7 @@ function saisir(e){
   if(ok){ mois = new Date(d.getFullYear(), d.getMonth(), 1); moisMini = mois; calendrier(); } else peindre();
 }
 $("tdu").oninput = $("tau").oninput = saisir;
-$("tdu").onclick = $("tau").onclick = $("ouvrir").onclick = () => { $("pop").hidden = false; };
+$("ouvrir").onclick = () => { $("pop").hidden = !$("pop").hidden; };
 document.addEventListener("pointerdown", e => { if(!e.composedPath().includes($("champs"))) $("pop").hidden = true; });
 document.addEventListener("keydown", e => { if(e.key === "Escape") $("pop").hidden = true; });
 // au clavier (Entrée ou Espace)
