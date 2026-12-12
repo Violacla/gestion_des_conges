@@ -105,17 +105,22 @@ label{display:grid;gap:4px;font-size:.9rem;margin-bottom:10px}
   #pop .mois{margin-bottom:4px}
   .mini button{padding:3px 0!important}
 }
-#login{max-width:540px;width:calc(100% - 24px);padding:40px 36px;gap:16px;font-size:1.15rem}
-#login .logo{width:160px}
-#login h1{font-size:2rem}
-#login input,#login .plein{width:100%;min-height:58px;font-size:1.2rem}
-#login label{font-size:1.1rem;margin:0}
+#login{max-width:860px;width:calc(100% - 24px);margin:20px auto;padding:28px 36px;grid-template-columns:1fr 1fr;gap:36px;align-items:center;font-size:1.15rem}
+.identite{display:grid;gap:8px}
+#login .logo{width:130px}
+#login h1{font-size:1.8rem}
+.saisie{display:grid;gap:12px}
+#login input,#login .plein{width:100%;min-height:52px;font-size:1.15rem}
+#login label{font-size:1.05rem;margin:0}
+#login .msg:empty{display:none}
 .choixEspace button{min-width:0;width:264px;font-size:1.2rem;padding:17px}
 @media(max-width:600px){
   .choixEspace{margin-top:16px;gap:8px}
   .choixEspace button{flex:1;width:auto}
-  #login{padding:28px 18px;margin:16px auto}
-  #login h1{font-size:1.7rem}
+  #login{grid-template-columns:1fr;gap:14px;padding:18px;margin:14px auto}
+  .identite{grid-template-columns:auto 1fr;column-gap:12px;align-items:center}
+  #login .logo{width:72px;grid-row:span 2}
+  #login h1{font-size:1.35rem}
   header{padding:10px}
   #onglets{flex-wrap:wrap;justify-content:center;border-radius:20px}
   #onglets button{padding:8px 12px;font-size:.95rem}
@@ -126,6 +131,8 @@ label{display:grid;gap:4px;font-size:.9rem;margin-bottom:10px}
 #filtres label{margin:0}
 .icone{width:44px;height:44px;padding:0;font-size:1.2rem}
 .icone.croix{color:#c62828;border-color:#c62828}
+#legende span.type{background:#fff;color:#241f2b;border:2px dashed #241f2b;font-weight:bold}
+#legende span.type.plein{background:#241f2b;color:#fff;border-style:solid}
 </style>
 </head>
 <body>
@@ -136,13 +143,17 @@ label{display:grid;gap:4px;font-size:.9rem;margin-bottom:10px}
   <button type="button" class="actif" aria-current="page">Congés</button>
 </nav>
 <form id="login">
+  <div class="identite">
   <img class="logo" id="logo" src="data:image/png;base64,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" alt="">
   <h1>Pharmacie du Libron</h1>
   <p>Gestion des congés</p>
+  </div>
+  <div class="saisie">
   <label class="fixe">Opérateur<input id="op" inputmode="numeric" maxlength="2" placeholder="Votre numéro" autocomplete="off" required></label>
   <input id="mdp" type="password" inputmode="numeric" placeholder="Mot de passe" aria-label="Mot de passe" required>
   <button class="plein">Se connecter</button>
   <p class="msg" id="erreur" role="alert"></p>
+  </div>
 </form>
 </div>
 
@@ -378,7 +389,8 @@ function quitterEdition(){
   edition = null; $("note").value = ""; $("cible").value = moi; vider();
 }
 
-$("legende").innerHTML = Object.keys(MDP).map(n => `<span style="${couleur(n)}">${nomOp(n)}</span>`).join("");
+$("legende").innerHTML = Object.keys(MDP).map(n => `<span style="${couleur(n)}">${nomOp(n)}</span>`).join("")
+  + '<span class="type">Pointillés : en attente</span><span class="type plein">Plein : validé</span>';
 $("cible").innerHTML = Object.keys(MDP).map(n => `<option value="${n}">${nomOp(n)}</option>`).join("");
 $("logoHaut").src = $("logo").src;
 $("fOp").innerHTML += Object.keys(MDP).map(n => `<option value="${n}">${nomOp(n)}</option>`).join("");
