@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gestion des congés</title>
+<style>
+:root{--givre:#eef7fc;--glace:#d3ecf8;--bleu:#7cc4e4;--profond:#155e85;--nuit:#0c3149;--blanc:#fff}
+*{box-sizing:border-box;margin:0}
+body{font-family:"Trebuchet MS",system-ui,sans-serif;background:linear-gradient(170deg,var(--givre),var(--glace)) fixed;color:var(--nuit);min-height:100vh}
+[hidden]{display:none!important}
+button,input,select,textarea{font:inherit;color:inherit;border-radius:8px;border:1px solid var(--bleu);padding:9px 12px;background:var(--blanc)}
+button{cursor:pointer}
+.plein{background:var(--profond);border-color:var(--profond);color:#fff}
+:focus-visible{outline:3px solid var(--profond);outline-offset:2px}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 18px;background:var(--nuit);color:#fff}
+header b{margin-right:auto;font-size:1.15rem}
+header button{background:transparent;color:#fff}
+header button.actif{background:var(--glace);color:var(--nuit)}
+#login{max-width:340px;margin:12vh auto;padding:28px 22px;display:grid;gap:12px;background:var(--blanc);border:1px solid var(--bleu);border-radius:18px;text-align:center}
+.logo{font-size:2.6rem;color:var(--profond)}
+main{max-width:1100px;margin:auto;padding:16px}
+.grille{display:grid;grid-template-columns:2fr 1fr;gap:16px;align-items:start}
+@media(max-width:760px){.grille{grid-template-columns:1fr}}
+.bloc{background:var(--blanc);border:1px solid var(--bleu);border-radius:14px;padding:14px;margin-bottom:16px}
+h2{font-size:1.05rem;margin-bottom:10px;color:var(--profond)}
+.mois{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;text-transform:capitalize}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal span{text-align:center;font-size:.8rem}
+.jour{min-height:58px;background:var(--givre);border-radius:6px;padding:3px;font-size:.8rem}
+.jour i{display:block;font-style:normal;font-size:.68rem;border-radius:4px;padding:0 3px;margin-top:2px;background:var(--profond);color:#fff}
+.jour i.attente{background:var(--glace);color:var(--nuit);border:1px dashed var(--profond)}
+.auj{outline:2px solid var(--profond)}
+label{display:grid;gap:4px;margin-bottom:10px;font-size:.9rem}
+.ligne{border-top:1px solid var(--glace);padding:10px 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ligne div{margin-right:auto}
+.etat{font-size:.8rem;border-radius:20px;padding:2px 10px;background:var(--glace)}
+.etat.accepte{background:#c9f0dc}.etat.refuse{background:#f8d5da}
+.msg{min-height:1.2em;font-size:.9rem;color:#9b1c31}
+</style>
+</head>
+<body>
+
+<form id="login">
+  <div class="logo">❄</div>
+  <h1>Gestion des congés</h1>
+  <select id="op" aria-label="Opérateur"></select>
+  <input id="mdp" type="password" inputmode="numeric" placeholder="Mot de passe" aria-label="Mot de passe" required>
+  <button class="plein">Se connecter</button>
+  <p class="msg" id="erreur" role="alert"></p>
+</form>
+
+<div id="app" hidden>
+  <header><b id="nom"></b><nav id="onglets"></nav><button id="quitter">Déconnexion</button></header>
+  <main>
+    <p class="msg" id="info" role="status"></p>
+    <section id="accueil" class="grille">
+      <div class="bloc">
+        <div class="mois"><button id="prec" aria-label="Mois précédent">‹</button><h2 id="titreMois"></h2><button id="suiv" aria-label="Mois suivant">›</button></div>
+        <div class="cal" id="cal"></div>
+      </div>
+      <div>
+        <div class="bloc" id="notif" hidden></div>
+        <div class="bloc" id="aValider" hidden></div>
+        <form class="bloc" id="demande">
+          <h2 id="titreForm"></h2>
+          <label id="pourQui">Pour l’opérateur<select id="cible"></select></label>
+          <label>Du<input type="date" id="du" required></label>
+          <label>Au<input type="date" id="au" required></label>
+          <label>Commentaire (facultatif)<textarea id="note" rows="2" maxlength="200"></textarea></label>
+          <button class="plein">Valider</button>
+          <p class="msg" id="retour" role="status"></p>
+        </form>
+      </div>
+    </section>
+    <section id="liste" class="bloc" hidden></section>
+  </main>
+</div>
+
+<script>
+// ===== CONFIGURATION =====
+// Pour partager les congés entre tous les appareils, collez ici l'adresse
+// de votre base Firebase Realtime Database. Vide = données sur cet appareil seulement.
+const BASE_URL = "";
+const MDP = {2:"2", 3:"3", 4:"4", 5:"5", 6:"2412", 7:"0804"};
+const CHEFS = [6,7];
+
+const $ = id => document.getElementById(id);
+const CLE = "conges-v1";
+const ETATS = {attente:"En attente", accepte:"Accepté", refuse:"Refusé", annule:"Annulé"};
+let moi = null, onglet = "accueil", conges = {}, mois = new Date(), minuterie;
+
+const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const fr = s => s.split("-").reverse().join("/");
+const propre = s => String(s||"").replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const chef = () => CHEFS.includes(moi);
+const tous = () => Object.values(conges).sort((a,b) => a.du.localeCompare(b.du));
+const croise = (a,b) => a.du <= b.au && b.du <= a.au;
+
+async function charger(){
+  try{
+    if(BASE_URL){
+      const r = await fetch(`${BASE_URL.replace(/\/$/,"")}/conges.json`);
+      if(!r.ok) throw 0;
+      conges = await r.json() || {};
+    } else conges = JSON.parse(localStorage.getItem(CLE)) || {};
+    $("info").textContent = "";
+  }catch(e){ $("info").textContent = "Chargement impossible. Vérifiez la connexion et la configuration."; }
+  if(moi) afficher();
+}
+
+async function enregistrer(c){
+  try{
+    if(BASE_URL){
+      const r = await fetch(`${BASE_URL.replace(/\/$/,"")}/conges/${c.id}.json`, {method:"PUT", body:JSON.stringify(c)});
+      if(!r.ok) throw 0;
+    } else {
+      const local = JSON.parse(localStorage.getItem(CLE)) || {};
+      local[c.id] = c;
+      localStorage.setItem(CLE, JSON.stringify(local));
+    }
+    await charger();
+    return true;
+  }catch(e){ $("info").textContent = "Enregistrement impossible, réessayez."; return false; }
+}
+
+function ligne(c, actions){
+  const autres = chef() && c.etat === "attente"
+    ? [...new Set(tous().filter(x => x.op !== c.op && x.etat === "accepte" && croise(x,c)).map(x => "Op " + x.op))] : [];
+  return `<div class="ligne"><div><b>Opérateur ${+c.op}</b><br>du ${fr(c.du)} au ${fr(c.au)}
+    ${c.note ? "<br><small>"+propre(c.note)+"</small>" : ""}
+    ${autres.length ? "<br><small>⚠ Déjà en congé sur cette période : "+autres.join(", ")+"</small>" : ""}</div>
+    <span class="etat ${propre(c.etat)}">${ETATS[c.etat]}</span>${actions||""}</div>`;
+}
+const bouton = (c, etat, texte) => `<button data-id="${propre(c.id)}" data-etat="${etat}">${texte}</button>`;
+
+function calendrier(){
+  const a = mois.getFullYear(), m = mois.getMonth();
+  $("titreMois").textContent = mois.toLocaleDateString("fr-FR", {month:"long", year:"numeric"});
+  let h = ["L","M","M","J","V","S","D"].map(j => `<span>${j}</span>`).join("");
+  h += "<div></div>".repeat((new Date(a,m,1).getDay()+6)%7);
+  for(let j=1; j<=new Date(a,m+1,0).getDate(); j++){
+    const d = iso(new Date(a,m,j));
+    const marques = tous().filter(c => (chef() || c.op === moi) && ["accepte","attente"].includes(c.etat) && c.du <= d && d <= c.au)
+      .map(c => `<i class="${c.etat}">${chef() ? "Op "+ +c.op : "Congé"}</i>`).join("");
+    h += `<div class="jour ${d === iso(new Date()) ? "auj" : ""}">${j}${marques}</div>`;
+  }
+  $("cal").innerHTML = h;
+}
+
+function afficher(){
+  const onglets = chef()
+    ? {accueil:"Validation", poser:"Poser un congé", historique:"Historique"}
+    : {accueil:"Accueil", encours:"Mes demandes", historique:"Historique"};
+  $("onglets").innerHTML = Object.entries(onglets).map(([k,v]) => `<button data-onglet="${k}" class="${k===onglet?"actif":""}">${v}</button>`).join(" ");
+  const grille = onglet === "accueil" || onglet === "poser";
+  $("accueil").hidden = !grille;
+  $("liste").hidden = grille;
+  const mes = tous().filter(c => c.op === moi), auj = iso(new Date());
+
+  if(grille){
+    calendrier();
+    $("demande").hidden = chef() && onglet !== "poser";
+    $("pourQui").hidden = !chef();
+    $("titreForm").textContent = chef() ? "Poser un congé" : "Demande de congé";
+    $("aValider").hidden = !(chef() && onglet === "accueil");
+    const attente = tous().filter(c => c.etat === "attente");
+    $("aValider").innerHTML = "<h2>Les demandes</h2>" + (attente.map(c => ligne(c, bouton(c,"accepte","Accepter") + bouton(c,"refuse","Refuser"))).join("") || "<p>Aucune demande à valider.</p>");
+    const acceptes = mes.filter(c => c.etat === "accepte" && c.au >= auj);
+    $("notif").hidden = chef() || !acceptes.length;
+    $("notif").innerHTML = "<h2>✅ Congé accepté</h2>" + acceptes.map(c => `<p>Du ${fr(c.du)} au ${fr(c.au)}</p>`).join("");
+  } else {
+    const items = onglet === "encours" ? mes.filter(c => c.etat === "attente")
+      : (chef() ? tous() : mes.filter(c => c.etat !== "attente")).reverse();
+    $("liste").innerHTML = `<h2>${onglet === "encours" ? "Mes demandes en cours" : "Historique"}</h2>` +
+      (items.map(c => ligne(c,
+        c.etat === "attente" && c.op === moi ? bouton(c,"annule","Annuler la demande")
+        : chef() && c.etat === "accepte" && c.au >= auj ? bouton(c,"annule","Annuler le congé") : "")).join("")
+      || "<p>Rien à afficher pour le moment.</p>");
+  }
+}
+
+$("op").innerHTML = Object.keys(MDP).map(n => `<option value="${n}">Opérateur ${n}</option>`).join("");
+$("cible").innerHTML = $("op").innerHTML;
+
+$("login").onsubmit = async e => {
+  e.preventDefault();
+  const n = +$("op").value;
+  if($("mdp").value !== MDP[n]){ $("erreur").textContent = "Mot de passe incorrect."; return; }
+  moi = n; onglet = "accueil"; mois = new Date();
+  $("erreur").textContent = $("mdp").value = $("retour").textContent = "";
+  $("demande").reset(); $("cible").value = n;
+  $("nom").textContent = `❄ Opérateur ${n}`;
+  $("login").hidden = true; $("app").hidden = false;
+  await charger();
+  minuterie = setInterval(charger, 15000);
+};
+
+$("quitter").onclick = () => { moi = null; clearInterval(minuterie); $("app").hidden = true; $("login").hidden = false; };
+$("prec").onclick = () => { mois = new Date(mois.getFullYear(), mois.getMonth()-1, 1); calendrier(); };
+$("suiv").onclick = () => { mois = new Date(mois.getFullYear(), mois.getMonth()+1, 1); calendrier(); };
+$("du").onchange = () => { $("au").min = $("du").value; };
+
+$("app").onclick = async e => {
+  const b = e.target.closest("button");
+  if(!b) return;
+  if(b.dataset.onglet){ onglet = b.dataset.onglet; $("retour").textContent = ""; afficher(); }
+  if(b.dataset.id){
+    b.disabled = true;
+    await charger();
+    const c = conges[b.dataset.id];
+    if(c) await enregistrer({...c, etat:b.dataset.etat});
+  }
+};
+
+$("demande").onsubmit = async e => {
+  e.preventDefault();
+  const c = {id:"c"+Date.now()+Math.floor(Math.random()*1000), op: chef() ? +$("cible").value : moi,
+    du:$("du").value, au:$("au").value, note:$("note").value.trim(), etat: chef() ? "accepte" : "attente"};
+  const dire = t => $("retour").textContent = t;
+  if(c.au < c.du) return dire("La date de fin doit suivre la date de début.");
+  await charger();
+  if(tous().some(x => x.op === c.op && ["attente","accepte"].includes(x.etat) && croise(x,c)))
+    return dire("Un congé existe déjà sur ces dates.");
+  if(await enregistrer(c)){
+    $("du").value = $("au").value = $("note").value = "";
+    dire(chef() ? "Congé enregistré." : "Demande envoyée.");
+  }
+};
+</script>
+</body>
+</html>
