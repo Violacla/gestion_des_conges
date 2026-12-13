@@ -211,7 +211,6 @@ label{display:grid;gap:4px;font-size:.9rem;margin-bottom:10px}
 const PROJET = "gestion-des-conges-2ce4a";
 const CLE_API = "AIzaSyADynLN012sRQjBRQTOcjTlTKayCLsWeJs";
 const BASE = `https://firestore.googleapis.com/v1/projects/${PROJET}/databases/(default)/documents/conges`;
-const MDP = {2:"2", 3:"3", 4:"4", 5:"5", 6:"2412", 7:"0804"};
 const CHEFS = [6,7];
 const INIT = {2:"MB", 3:"VC", 4:"BD", 5:"JFG", 6:"MTC", 7:"JMC"};
 const nomOp = n => `OP ${+n} ${INIT[+n]||""}`;
@@ -238,7 +237,28 @@ const chef = () => CHEFS.includes(moi);
 const tous = () => Object.values(conges).sort((a,b) => a.du.localeCompare(b.du));
 const croise = (a,b) => a.du <= b.au && b.du <= a.au;
 
-async function api(chemin, options){
+// ===== Connexion Firebase : les mots de passe sont vérifiés par Firebase, jamais écrits ici =====
+const courriel = n => `op${n}@conges.example.com`;
+let session = null;
+
+async function identite(url, corps){
+  const r = await fetch(`${url}?key=${CLE_API}`, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(corps)});
+  const d = await r.json();
+  if(!r.ok) throw new Error(d.error?.message || r.status);
+  return d;
+}
+// le jeton dure 1 h : on le renouvelle une minute avant la fin
+async function jeton(){
+  if(!session) throw new Error("déconnecté");
+  if(Date.now() > session.fin){
+    const d = await identite("https://securetoken.googleapis.com/v1/token", {grant_type:"refresh_token", refresh_token:session.renouveler});
+    session = {jeton:d.id_token, renouveler:d.refresh_token, fin:Date.now() + (d.expires_in - 60) * 1000};
+  }
+  return session.jeton;
+}
+
+async function api(chemin, options = {}){
+  options = {...options, headers:{...options.headers, Authorization:`Bearer ${await jeton()}`}};
   const r = await fetch(`${BASE}${chemin}${chemin.includes("?") ? "&" : "?"}key=${CLE_API}`, options);
   if(!r.ok) throw new Error(r.status);
   return r.json();
@@ -396,11 +416,11 @@ function quitterEdition(){
   edition = null; $("note").value = ""; $("cible").value = moi; vider();
 }
 
-$("legende").innerHTML = Object.keys(MDP).map(n => `<span style="${couleur(n)}">${nomOp(n)}</span>`).join("")
+$("legende").innerHTML = Object.keys(INIT).map(n => `<span style="${couleur(n)}">${nomOp(n)}</span>`).join("")
   + '<span class="type">Pointillés : en attente</span><span class="type plein">Plein : validé</span>';
-$("cible").innerHTML = Object.keys(MDP).map(n => `<option value="${n}">${nomOp(n)}</option>`).join("");
+$("cible").innerHTML = Object.keys(INIT).map(n => `<option value="${n}">${nomOp(n)}</option>`).join("");
 $("logoHaut").src = $("logo").src;
-$("fOp").innerHTML += Object.keys(MDP).map(n => `<option value="${n}">${nomOp(n)}</option>`).join("");
+$("fOp").innerHTML += Object.keys(INIT).map(n => `<option value="${n}">${nomOp(n)}</option>`).join("");
 $("filtres").oninput = () => afficher();
 const razFiltres = () => { $("fOp").value = $("fDu").value = $("fAu").value = ""; };
 $("fRaz").onclick = () => { razFiltres(); afficher(); };
@@ -414,7 +434,18 @@ $("planning").onclick = () => {
 $("login").onsubmit = async e => {
   e.preventDefault();
   const n = +$("op").value.trim();
-  if(!MDP[n] || $("mdp").value !== MDP[n]){ $("erreur").textContent = "Numéro ou mot de passe incorrect."; return; }
+  if(!INIT[n]){ $("erreur").textContent = "Numéro ou mot de passe incorrect."; return; }
+  $("erreur").textContent = "Connexion…";
+  try{
+    const d = await identite("https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword",
+      {email:courriel(n), password:(CHEFS.includes(n) ? "" : "libron") + $("mdp").value, returnSecureToken:true});
+    session = {jeton:d.idToken, renouveler:d.refreshToken, fin:Date.now() + (d.expiresIn - 60) * 1000};
+  }catch(e){
+    $("erreur").textContent = /TOO_MANY/.test(e.message) ? "Trop d’essais, réessayez plus tard."
+      : /INVALID|NOT_FOUND|MISSING/.test(e.message) ? "Numéro ou mot de passe incorrect."
+      : "Connexion impossible. Vérifiez Internet.";
+    return;
+  }
   moi = n; onglet = "accueil"; mois = new Date(); edition = null; razFiltres(); $("toast").hidden = true;
   document.querySelector("header").style.cssText = couleur(n);
   $("erreur").textContent = $("op").value = $("mdp").value = $("retour").textContent = "";
@@ -425,7 +456,7 @@ $("login").onsubmit = async e => {
   minuterie = setInterval(() => { if(!document.hidden) charger(); }, 120000);
 };
 
-$("quitter").onclick = () => { theme(); moi = null; clearInterval(minuterie); $("app").hidden = true; $("accueilLogin").hidden = false; };
+$("quitter").onclick = () => { theme(); moi = null; session = null; conges = {}; clearInterval(minuterie); $("app").hidden = true; $("accueilLogin").hidden = false; };
 $("prec").onclick = () => { mois = new Date(mois.getFullYear(), mois.getMonth()-1, 1); calendrier(); };
 $("suiv").onclick = () => { mois = new Date(mois.getFullYear(), mois.getMonth()+1, 1); calendrier(); };
 $("effacer").onclick = vider;
